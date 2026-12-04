@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Puzzle — 3 Game: Teka Teki Silang, Puzzle Geser &amp; Merge</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root{
+        --bg:#fdfaf7;
+        --panel:#ffffff;
+        --panel-2:#f7ecec;
+        --ink:#2a1518;
+        --ink-soft:#6f565b;
+        --line:#ecd9dc;
+        --cherry:#d81f3e;
+        --cherry-dark:#a81230;
+        --cherry-soft:#fde3e8;
+        --leaf:#2f9e63;
+        --leaf-soft:#e2f4e9;
+        --gold:#e8930c;
+        --cell:#fff;
+        --cell-block:#2a1518;
+        --cell-active:#fde3e8;
+        --cell-word:#fdeef1;
+        --cell-good:#d9f2e2;
+        --cell-bad:#ffd9d9;
+        --shadow:0 10px 30px rgba(168,18,48,.10);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#171013;
+          --panel:#241a1f;
+          --panel-2:#2e2126;
+          --ink:#f7ecef;
+          --ink-soft:#c4a7ae;
+          --line:#453138;
+          --cherry:#ff4d6d;
+          --cherry-dark:#ff8fa3;
+          --cherry-soft:#4a1f2a;
+          --leaf:#4cc47e;
+          --leaf-soft:#1e3a2a;
+          --cell:#2e2126;
+          --cell-block:#0d090b;
+          --cell-active:#5a2433;
+          --cell-word:#3d2129;
+          --cell-good:#1e4630;
+          --cell-bad:#5a2323;
+          --shadow:0 10px 30px rgba(0,0,0,.45);
+        }
+      }
+      html{ -webkit-text-size-adjust:100%; }
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Nunito", system-ui, sans-serif;
+        padding:0 16px 48px;
+      }
+      .wrap{ max-width:600px; margin:0 auto; }
+      header{ padding:26px 0 6px; text-align:center; }
+      header h1{
+        font-family:"Baloo 2", "Nunito", sans-serif;
+        font-size:clamp(30px, 8vw, 42px); line-height:1.05; margin:0 0 8px; font-weight:800;
+      }
+      header h1 .cherry{ color:var(--cherry); }
+      header p{ margin:0 auto; max-width:44ch; color:var(--ink-soft); font-size:16px; font-weight:600; }
+      header p a{ color:var(--cherry); font-weight:800; }
+      /* Tabs */
+      .tabs{
+        display:flex; gap:8px; margin:22px 0 18px;
+        background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:6px;
+        box-shadow:var(--shadow); position:sticky; top:10px; z-index:20;
+      }
+      .tab{
+        flex:1; border:0; border-radius:13px; background:transparent; color:var(--ink-soft);
+        font-family:"Baloo 2", sans-serif; font-weight:700; font-size:15px; padding:10px 4px;
+        cursor:pointer; min-height:48px; line-height:1.15;
+      }
+      .tab small{ display:block; font-family:"Nunito",sans-serif; font-weight:700; font-size:11px; opacity:.75; }
+      .tab[aria-selected="true"]{ background:var(--cherry); color:#fff; }
+      .panel{ display:none; }
+      .panel.on{ display:block; }
+      .card{
+        background:var(--panel); border:1px solid var(--line); border-radius:22px;
+        padding:18px; box-shadow:var(--shadow);
+      }
+      .card h2{ font-family:"Baloo 2",sans-serif; font-size:24px; margin:0 0 4px; font-weight:800; }
+      .card .sub{ color:var(--ink-soft); font-weight:600; margin:0 0 14px; font-size:15px; }
+      .row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+      .btn{
+        border:0; border-radius:12px; padding:10px 16px; cursor:pointer;
+        font-family:"Nunito",sans-serif; font-weight:800; font-size:15px; min-height:44px;
+        background:var(--cherry); color:#fff;
+      }
+      .btn:active{ transform:scale(.97); }
+      .btn.ghost{ background:var(--panel-2); color:var(--ink); border:1px solid var(--line); }
+      .btn.green{ background:var(--leaf); }
+      .stat{
+        background:var(--panel-2); border:1px solid var(--line); border-radius:12px;
+        padding:7px 12px; font-weight:800; font-size:14px; min-width:86px; text-align:center;
+      }
+      .stat span{ display:block; font-size:11px; color:var(--ink-soft); font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+      .banner{
+        display:none; margin-top:14px; border-radius:14px; padding:12px 14px; font-weight:800; font-size:15px;
+        background:var(--leaf-soft); color:var(--leaf); border:1px solid var(--leaf);
+      }
+      .banner.show{ display:block; }
+      .banner.warn{ background:var(--cherry-soft); color:var(--cherry); border-color:var(--cherry); }
+
+      /* ---------- Crossword ---------- */
+      .cw-grid{
+        display:grid; grid-template-columns:repeat(7, 1fr); gap:3px;
+        max-width:420px; margin:6px auto 4px; user-select:none;
+      }
+      .cw-cell{ position:relative; aspect-ratio:1/1; }
+      .cw-cell.block{ background:var(--cell-block); border-radius:6px; }
+      .cw-cell input{
+        width:100%; height:100%; border:2px solid var(--line); border-radius:6px;
+        background:var(--cell); color:var(--ink); text-align:center;
+        font-family:"Baloo 2",sans-serif; font-weight:800; text-transform:uppercase;
+        font-size:clamp(19px, 6.4vw, 28px); padding:0; caret-color:var(--cherry); outline:none;
+      }
+      .cw-cell.inword input{ background:var(--cell-word); }
+      .cw-cell.active input{ background:var(--cell-active); border-color:var(--cherry); }
+      .cw-cell.good input{ background:var(--cell-good); border-color:var(--leaf); }
+      .cw-cell.bad input{ background:var(--cell-bad); border-color:var(--cherry); }
+      .cw-num{
+        position:absolute; top:2px; left:4px; font-size:10px; font-weight:900; color:var(--cherry);
+        pointer-events:none; z-index:2; line-height:1;
+      }
+      .cw-now{
+        margin:12px auto 0; max-width:420px; background:var(--cherry-soft); border-radius:12px;
+        padding:10px 14px; font-weight:800; font-size:15px; text-align:center; min-height:44px;
+        display:flex; align-items:center; justify-content:center;
+      }
+      .clues{ display:grid; grid-template-columns:1fr 1fr; gap:14px 20px; margin-top:18px; }
+      @media (max-width:480px){ .clues{ grid-template-columns:1fr; } }
+      .clues h3{ font-family:"Baloo 2",sans-serif; margin:0 0 6px; font-size:17px; color:var(--cherry); }
+      .clues ol{ list-style:none; margin:0; padding:0; }
+      .clues li{
+        padding:8px 10px; border-radius:10px; cursor:pointer; font-weight:600; font-size:14.5px; line-height:1.35;
+      }
+      .clues li b{ color:var(--cherry); margin-right:4px; }
+      .clues li.sel{ background:var(--cherry-soft); }
+      .clues li.done{ color:var(--ink-soft); text-decoration:line-through; }
+
+      /* ---------- Sliding puzzle ---------- */
+      .slide-board{
+        display:grid; grid-template-columns:repeat(3,1fr); gap:8px;
+        max-width:360px; margin:8px auto; background:var(--panel-2);
+        border:1px solid var(--line); border-radius:18px; padding:10px;
+      }
+      .tile{
+        aspect-ratio:1/1; border:0; border-radius:14px; cursor:pointer;
+        font-family:"Baloo 2",sans-serif; font-weight:800; font-size:clamp(28px,9vw,40px); color:#fff;
+        display:flex; align-items:center; justify-content:center; min-height:64px;
+        transition:transform .08s ease;
+      }
+      .tile:active{ transform:scale(.95); }
+      .tile.blank{ background:transparent; cursor:default; box-shadow:inset 0 0 0 2px var(--line); }
+      .t1{background:#e8536b}.t2{background:#e8930c}.t3{background:#2f9e63}.t4{background:#2b7fb8}
+      .t5{background:#7a5fb5}.t6{background:#d81f3e}.t7{background:#0f9aa7}.t8{background:#b5541d}
+
+      /* ---------- Merge 2048 ---------- */
+      .merge-board{
+        position:relative; display:grid; grid-template-columns:repeat(4,1fr); gap:8px;
+        max-width:400px; margin:8px auto; background:var(--panel-2);
+        border:1px solid var(--line); border-radius:18px; padding:10px; touch-action:none;
+      }
+      .mcell{
+        aspect-ratio:1/1; border-radius:12px; display:flex; align-items:center; justify-content:center;
+        font-family:"Baloo 2",sans-serif; font-weight:800; font-size:clamp(19px,6vw,27px);
+        background:var(--cell); color:var(--ink-soft);
+      }
+      .m2{background:#fde3e8;color:#a81230}.m4{background:#fbcbd4;color:#a81230}
+      .m8{background:#f78fa5;color:#fff}.m16{background:#f0567a;color:#fff}
+      .m32{background:#d81f3e;color:#fff}.m64{background:#b30f2e;color:#fff}
+      .m128{background:#f2b63d;color:#5b3a00}.m256{background:#e8930c;color:#fff}
+      .m512{background:#2f9e63;color:#fff}.m1024{background:#1f7a4a;color:#fff;font-size:clamp(16px,5vw,22px)}
+      .m2048{background:#241a1e;color:#ffd94d;font-size:clamp(16px,5vw,22px)}
+      .mover{
+        position:absolute; inset:0; border-radius:18px; display:none;
+        background:rgba(20,8,12,.72); color:#fff; z-index:3;
+        align-items:center; justify-content:center; flex-direction:column; gap:10px; text-align:center; padding:16px;
+      }
+      .mover.show{ display:flex; }
+      .mover h3{ font-family:"Baloo 2",sans-serif; font-size:28px; margin:0; }
+      .hint{ color:var(--ink-soft); font-size:13.5px; font-weight:600; text-align:center; margin:10px auto 0; max-width:42ch; }
+      footer{ text-align:center; color:var(--ink-soft); font-size:13px; font-weight:600; margin-top:26px; }
+      footer a{ color:var(--cherry); font-weight:800; }
+
+      /* ---------- Cherry mini-app additions ---------- */
+      /* Cherry's colorScheme drives the theme (dark is the default).
+         These rules mirror the game's own :root values, and they
+         win over them whenever Cherry reports a scheme, because
+         html[data-cherry-theme] outranks :root. */
+      html[data-cherry-theme="dark"]{
+        --bg:#171013; --panel:#241a1f; --panel-2:#2e2126;
+        --ink:#f7ecef; --ink-soft:#c4a7ae; --line:#453138;
+        --cherry:#ff4d6d; --cherry-dark:#ff8fa3; --cherry-soft:#4a1f2a;
+        --leaf:#4cc47e; --leaf-soft:#1e3a2a; --gold:#e8930c;
+        --cell:#2e2126; --cell-block:#0d090b; --cell-active:#5a2433;
+        --cell-word:#3d2129; --cell-good:#1e4630; --cell-bad:#5a2323;
+        --shadow:0 10px 30px rgba(0,0,0,.45);
+      }
+      html[data-cherry-theme="light"]{
+        --bg:#fdfaf7; --panel:#ffffff; --panel-2:#f7ecec;
+        --ink:#2a1518; --ink-soft:#6f565b; --line:#ecd9dc;
+        --cherry:#d81f3e; --cherry-dark:#a81230; --cherry-soft:#fde3e8;
+        --leaf:#2f9e63; --leaf-soft:#e2f4e9; --gold:#e8930c;
+        --cell:#fff; --cell-block:#2a1518; --cell-active:#fde3e8;
+        --cell-word:#fdeef1; --cell-good:#d9f2e2; --cell-bad:#ffd9d9;
+        --shadow:0 10px 30px rgba(168,18,48,.10);
+      }
+
+      /* Safe-area fallback (Cherry's live safeArea overrides via JS). */
+      .wrap{
+        padding-top:max(18px, env(safe-area-inset-top));
+        padding-bottom:max(48px, env(safe-area-inset-bottom));
+        padding-left:max(16px, env(safe-area-inset-left));
+        padding-right:max(16px, env(safe-area-inset-right));
+      }
+
+      /* Greeting for the signed-in Cherry user (filled after the handshake). */
+      #cherry-greeting{
+        display:flex;align-items:center;justify-content:center;gap:8px;
+        margin:10px 0 0;
+      }
+      #cherry-greeting img{
+        width:28px;height:28px;border-radius:50%;object-fit:cover;
+        border:2px solid var(--cherry);
+      }
+      #cherry-greeting span{font-weight:800;font-size:15px;color:var(--ink)}
+
+      /* Blocked-country notice + play lock. */
+      #geo-notice{
+        margin:14px 0;text-align:center;font-weight:700;font-size:.9rem;
+        background:var(--cherry-soft);color:var(--cherry-dark);
+        border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+      }
+      body.geo-blocked .tabs, body.geo-blocked .panel{pointer-events:none;opacity:.55}
+
+      footer .legal{margin-top:10px}
+      footer .legal a{color:var(--cherry);font-weight:700;text-decoration:none}
+      footer .legal a:hover{text-decoration:underline}
+    </style>
+    <script type="module" crossorigin src="./assets/index-D5tbtweG.js"></script>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>🍒 Cherry <span class="cherry">Games</span></h1>
+        <p data-i18n="tagline">Tiga game ringan dalam satu halaman — siap dimainkan di HP dan didaftarkan ke <a href="https://chat.cherry.fun" target="_blank" rel="noopener">Cherry.fun</a>. Pilih gamenya di bawah ini.</p>
+        <div id="cherry-greeting" hidden>
+          <img id="cherry-avatar" alt="" hidden />
+          <span id="cherry-hello"></span>
+        </div>
+      </header>
+
+      <nav class="tabs" role="tablist" aria-label="Pilih game">
+        <button class="tab" role="tab" id="tab-cw" aria-selected="true" aria-controls="panel-cw" data-game="cw">Teka Teki Silang<small>kata · buah-buahan</small></button>
+        <button class="tab" role="tab" id="tab-slide" aria-selected="false" aria-controls="panel-slide" data-game="slide">Puzzle Geser<small>angka 1–8</small></button>
+        <button class="tab" role="tab" id="tab-merge" aria-selected="false" aria-controls="panel-merge" data-game="merge">Merge 2048<small>gabung angka</small></button>
+      </nav>
+
+      <div id="geo-notice" role="status" hidden></div>
+
+
+      <!-- ============ TEKA TEKI SILANG ============ -->
+      <section class="panel on" id="panel-cw" role="tabpanel" aria-labelledby="tab-cw">
+        <div class="card">
+          <h2>Teka Teki Silang 🍓</h2>
+          <p class="sub">Tema: buah-buahan. Ketuk kotak atau petunjuknya, lalu ketik hurufnya. Ketuk kotak yang sama dua kali untuk ganti arah (mendatar / menurun).</p>
+          <div class="cw-grid" id="cwGrid" aria-label="Papan teka teki silang"></div>
+          <div class="cw-now" id="cwNow">Pilih petunjuk untuk mulai.</div>
+          <div class="row" style="justify-content:center; margin-top:14px;">
+            <button class="btn" id="cwCheck">Cek Jawaban</button>
+            <button class="btn ghost" id="cwHint">Petunjuk Huruf</button>
+            <button class="btn ghost" id="cwReset">Ulangi</button>
+          </div>
+          <div class="banner" id="cwBanner"></div>
+          <div class="clues">
+            <div>
+              <h3>Mendatar →</h3>
+              <ol id="cluesAcross"></ol>
+            </div>
+            <div>
+              <h3>Menurun ↓</h3>
+              <ol id="cluesDown"></ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ PUZZLE GESER ============ -->
+      <section class="panel" id="panel-slide" role="tabpanel" aria-labelledby="tab-slide">
+        <div class="card">
+          <h2>Puzzle Geser 🧩</h2>
+          <p class="sub">Geser ubin ke kotak kosong sampai angka urut 1–8 dari kiri ke kanan, atas ke bawah.</p>
+          <div class="row" style="justify-content:center; margin-bottom:6px;">
+            <div class="stat"><span>Langkah</span><b id="slideMoves">0</b></div>
+            <div class="stat"><span>Waktu</span><b id="slideTime">0:00</b></div>
+            <button class="btn" id="slideShuffle">Acak Lagi</button>
+          </div>
+          <div class="slide-board" id="slideBoard" aria-label="Papan puzzle geser"></div>
+          <div class="banner" id="slideBanner"></div>
+          <p class="hint">Ketuk ubin yang bersebelahan dengan kotak kosong untuk menggesernya.</p>
+        </div>
+      </section>
+
+      <!-- ============ MERGE 2048 ============ -->
+      <section class="panel" id="panel-merge" role="tabpanel" aria-labelledby="tab-merge">
+        <div class="card">
+          <h2>Merge 2048 🍒</h2>
+          <p class="sub">Geser semua ubin ke satu arah — dua angka yang sama akan bergabung jadi dua kali lipat. Capai ubin <b>2048</b>!</p>
+          <div class="row" style="justify-content:center; margin-bottom:6px;">
+            <div class="stat"><span>Skor</span><b id="mergeScore">0</b></div>
+            <div class="stat"><span>Terbaik</span><b id="mergeBest">0</b></div>
+            <button class="btn" id="mergeNew">Game Baru</button>
+          </div>
+          <div class="merge-board" id="mergeBoard" aria-label="Papan merge 2048">
+            <div class="mover" id="mergeOver">
+              <h3 id="mergeOverTitle">Game Over!</h3>
+              <div id="mergeOverText"></div>
+              <button class="btn" id="mergeAgain">Main Lagi</button>
+            </div>
+          </div>
+          <div class="banner" id="mergeBanner"></div>
+          <p class="hint">Di HP: usap (swipe) di atas papan. Di keyboard: tombol panah ← ↑ → ↓.</p>
+        </div>
+      </section>
+
+      <footer>Dibuat untuk dimainkan di <a href="https://chat.cherry.fun" target="_blank" rel="noopener">chat.cherry.fun</a> 🍒<br />
+        <span data-i18n="footerFree">🍒 Main gratis, tanpa unduh, tanpa daftar.</span><br />
+        <span data-i18n="footerScores">Skor tidak disimpan setelah halaman ditutup.</span>
+        <div class="legal">
+          <a href="https://portal.cherry.fun/legal/app_66c6828562e8/f092af52-7adf-4d93-8fc1-eefc9d45562e/terms" target="_blank" rel="noopener" data-i18n="terms">Syarat Layanan</a>
+          &nbsp;·&nbsp;
+          <a href="https://portal.cherry.fun/legal/app_66c6828562e8/f092af52-7adf-4d93-8fc1-eefc9d45562e/privacy" target="_blank" rel="noopener" data-i18n="privacy">Kebijakan Privasi</a>
+        </div>
+      </footer>
+    </div>
+
+    <script>
+      /* ================= Tabs ================= */
+      var tabs = document.querySelectorAll('.tab');
+      tabs.forEach(function(t){
+        t.addEventListener('click', function(){
+          tabs.forEach(function(x){ x.setAttribute('aria-selected','false'); });
+          t.setAttribute('aria-selected','true');
+          document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('on'); });
+          document.getElementById('panel-' + t.dataset.game).classList.add('on');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+      function activeGame(){
+        var t = document.querySelector('.tab[aria-selected="true"]');
+        return t ? t.dataset.game : 'cw';
+      }
+
+      /* ================= TEKA TEKI SILANG ================= */
+      var SOL = [
+        'MANGGIS',
+        'E.....A',
+        'LECI..L',
+        'O.....A',
+        'NANAS.K',
+        '.P..U..',
+        'JERUK..',
+        '.L..U..',
+        '....N..'
+      ];
+      var ROWS = SOL.length, COLS = SOL[0].length;
+      var CLUES = {
+        across: [
+          { n:1, clue:'Buah berjuluk "ratu buah" — kulitnya ungu gelap, dagingnya putih manis asam', ans:'MANGGIS' },
+          { n:3, clue:'Buah kecil berkulit merah kasar, dagingnya putih bening dan juicy', ans:'LECI' },
+          { n:4, clue:'Buah bermahkota daun berduri, rasa asam manis, sering jadi rujak', ans:'NANAS' },
+          { n:7, clue:'Buah kaya vitamin C, kulitnya oranye, diperas jadi minuman segar', ans:'JERUK' }
+        ],
+        down: [
+          { n:1, clue:'Buah besar berkulit seperti jaring, dagingnya hijau atau oranye', ans:'MELON' },
+          { n:2, clue:'Buah bersisik seperti kulit ular, dagingnya renyah dan manis sepat', ans:'SALAK' },
+          { n:5, clue:'Buah merah hijau yang konon menjauhkan dokter kalau dimakan tiap hari', ans:'APEL' },
+          { n:6, clue:'Buah mirip nangka tapi lembut, enak digoreng jadi camilan', ans:'SUKUN' }
+        ]
+      };
+      // Word geometry derived from the solution grid.
+      function cellAt(r,c){ return (r<0||c<0||r>=ROWS||c>=COLS) ? '.' : SOL[r][c]; }
+      function isActive(r,c){ return cellAt(r,c) !== '.'; }
+      var words = []; // {num, dir, cells:[[r,c]..], ans, clue}
+      var numGrid = {}, num = 0;
+      for (var r=0;r<ROWS;r++) for (var c=0;c<COLS;c++){
+        if (!isActive(r,c)) continue;
+        var startA = !isActive(r,c-1) && isActive(r,c+1);
+        var startD = !isActive(r-1,c) && isActive(r+1,c);
+        if (startA || startD){
+          num++; numGrid[r+','+c] = num;
+          if (startA){
+            var cellsA=[], cc=c, ansA='';
+            while (isActive(r,cc)){ cellsA.push([r,cc]); ansA+=SOL[r][cc]; cc++; }
+            var clA = CLUES.across.find(function(x){ return x.n===num; });
+            words.push({ num:num, dir:'across', cells:cellsA, ans:ansA, clue: clA ? clA.clue : '' });
+          }
+          if (startD){
+            var cellsD=[], rr=r, ansD='';
+            while (isActive(rr,c)){ cellsD.push([rr,c]); ansD+=SOL[rr][c]; rr++; }
+            var clD = CLUES.down.find(function(x){ return x.n===num; });
+            words.push({ num:num, dir:'down', cells:cellsD, ans:ansD, clue: clD ? clD.clue : '' });
+          }
+        }
+      }
+      var cwGrid = document.getElementById('cwGrid');
+      var inputs = {}; // "r,c" -> input el
+      for (var r2=0;r2<ROWS;r2++) for (var c2=0;c2<COLS;c2++){
+        var wrap = document.createElement('div');
+        if (!isActive(r2,c2)){ wrap.className='cw-cell block'; cwGrid.appendChild(wrap); continue; }
+        wrap.className='cw-cell';
+        if (numGrid[r2+','+c2]){
+          var nEl=document.createElement('span'); nEl.className='cw-num'; nEl.textContent=numGrid[r2+','+c2]; wrap.appendChild(nEl);
+        }
+        var inp=document.createElement('input');
+        inp.type='text'; inp.maxLength=1; inp.autocomplete='off'; inp.autocapitalize='characters';
+        inp.setAttribute('aria-label','Kotak baris '+(r2+1)+' kolom '+(c2+1));
+        inp.dataset.r=r2; inp.dataset.c=c2;
+        wrap.appendChild(inp); cwGrid.appendChild(wrap);
+        inputs[r2+','+c2]=inp;
+      }
+      var cwState = { r:0, c:0, dir:'across', word:null };
+      function wordFor(r,c,dir){
+        return words.find(function(w){ return w.dir===dir && w.cells.some(function(cell){ return cell[0]===r && cell[1]===c; }); }) || null;
+      }
+      function selectCell(r,c,dir,focus){
+        var w = wordFor(r,c,dir);
+        if (!w){ dir = (dir==='across') ? 'down' : 'across'; w = wordFor(r,c,dir); }
+        if (!w) return;
+        cwState = { r:r, c:c, dir:dir, word:w };
+        document.querySelectorAll('.cw-cell').forEach(function(el){ el.classList.remove('inword','active'); });
+        w.cells.forEach(function(cell){
+          var key=cell[0]+','+cell[1];
+          if (inputs[key]) inputs[key].parentElement.classList.add('inword');
+        });
+        if (inputs[r+','+c]) inputs[r+','+c].parentElement.classList.add('active');
+        document.getElementById('cwNow').textContent =
+          w.num + ' ' + (w.dir==='across' ? 'Mendatar' : 'Menurun') + ' — ' + w.clue;
+        document.querySelectorAll('.clues li').forEach(function(li){
+          li.classList.toggle('sel', +li.dataset.num===w.num && li.dataset.dir===w.dir);
+        });
+        if (focus !== false && inputs[r+','+c]) inputs[r+','+c].focus({ preventScroll:true });
+      }
+      Object.keys(inputs).forEach(function(key){
+        var inp = inputs[key];
+        var r = +inp.dataset.r, c = +inp.dataset.c;
+        inp.addEventListener('click', function(){
+          if (cwState.r===r && cwState.c===c && cwState.word){
+            var other = cwState.dir==='across' ? 'down' : 'across';
+            if (wordFor(r,c,other)) selectCell(r,c,other);
+            else selectCell(r,c,cwState.dir);
+          } else {
+            selectCell(r,c, wordFor(r,c,'across') ? 'across' : 'down');
+          }
+        });
+        inp.addEventListener('input', function(){
+          inp.value = inp.value.toUpperCase().replace(/[^A-Z]/g,'');
+          inp.parentElement.classList.remove('good','bad');
+          if (inp.value && cwState.word){
+            var idx = cwState.word.cells.findIndex(function(cell){ return cell[0]===r && cell[1]===c; });
+            var next = cwState.word.cells[idx+1];
+            if (next) selectCell(next[0], next[1], cwState.dir);
+          }
+          refreshDoneClues();
+        });
+        inp.addEventListener('keydown', function(e){
+          var dr=0, dc=0;
+          if (e.key==='ArrowRight') dc=1; else if (e.key==='ArrowLeft') dc=-1;
+          else if (e.key==='ArrowDown') dr=1; else if (e.key==='ArrowUp') dr=-1;
+          else if (e.key==='Backspace'){
+            e.preventDefault();
+            if (inp.value){ inp.value=''; inp.parentElement.classList.remove('good','bad'); refreshDoneClues(); return; }
+            if (cwState.word){
+              var idx2 = cwState.word.cells.findIndex(function(cell){ return cell[0]===r && cell[1]===c; });
+              var prev = cwState.word.cells[idx2-1];
+              if (prev) selectCell(prev[0], prev[1], cwState.dir);
+            }
+            return;
+          } else return;
+          e.preventDefault();
+          var nr=r+dr, nc=c+dc;
+          if (inputs[nr+','+nc]) selectCell(nr, nc, (dr!==0) ? 'down' : 'across');
+        });
+      });
+      // Clue lists
+      function buildClues(listEl, list, dir){
+        list.forEach(function(item){
+          var li=document.createElement('li');
+          li.dataset.num=item.n; li.dataset.dir=dir;
+          li.innerHTML='<b>'+item.n+'.</b> '+item.clue+' <span style="color:var(--ink-soft)">('+item.ans.length+' huruf)</span>';
+          li.addEventListener('click', function(){
+            var w = words.find(function(x){ return x.num===item.n && x.dir===dir; });
+            if (w) selectCell(w.cells[0][0], w.cells[0][1], dir);
+          });
+          listEl.appendChild(li);
+        });
+      }
+      buildClues(document.getElementById('cluesAcross'), CLUES.across, 'across');
+      buildClues(document.getElementById('cluesDown'), CLUES.down, 'down');
+      function wordDone(w){
+        return w.cells.every(function(cell){ var i=inputs[cell[0]+','+cell[1]]; return i && i.value===SOL[cell[0]][cell[1]]; });
+      }
+      function refreshDoneClues(){
+        document.querySelectorAll('.clues li').forEach(function(li){
+          var w = words.find(function(x){ return x.num===+li.dataset.num && x.dir===li.dataset.dir; });
+          if (w) li.classList.toggle('done', wordDone(w));
+        });
+        if (words.every(wordDone)){
+          var b=document.getElementById('cwBanner');
+          b.textContent='🎉 Selamat! Semua teka teki silang terisi benar. Kerja bagus!';
+          b.className='banner show';
+        }
+      }
+      document.getElementById('cwCheck').addEventListener('click', function(){
+        var total=0, right=0, filled=0;
+        Object.keys(inputs).forEach(function(key){
+          var inp=inputs[key], r=+inp.dataset.r, c=+inp.dataset.c;
+          total++;
+          inp.parentElement.classList.remove('good','bad');
+          if (inp.value){
+            filled++;
+            if (inp.value===SOL[r][c]){ inp.parentElement.classList.add('good'); right++; }
+            else inp.parentElement.classList.add('bad');
+          }
+        });
+        var b=document.getElementById('cwBanner');
+        if (right===total){
+          b.textContent='🎉 Sempurna! Semua '+total+' huruf benar. Kamu juara teka teki silang!';
+          b.className='banner show';
+        } else {
+          b.textContent='Sudah terisi '+filled+' dari '+total+' huruf — '+right+' huruf benar. Kotak merah artinya masih salah, coba lagi ya.';
+          b.className='banner show warn';
+        }
+        refreshDoneClues();
+      });
+      document.getElementById('cwHint').addEventListener('click', function(){
+        var wrong=[];
+        Object.keys(inputs).forEach(function(key){
+          var inp=inputs[key], r=+inp.dataset.r, c=+inp.dataset.c;
+          if (inp.value!==SOL[r][c]) wrong.push(inp);
+        });
+        if (!wrong.length) return;
+        var pick=wrong[Math.floor(Math.random()*wrong.length)];
+        pick.value=SOL[+pick.dataset.r][+pick.dataset.c];
+        pick.parentElement.classList.remove('bad'); pick.parentElement.classList.add('good');
+        refreshDoneClues();
+      });
+      document.getElementById('cwReset').addEventListener('click', function(){
+        Object.keys(inputs).forEach(function(key){
+          inputs[key].value=''; inputs[key].parentElement.classList.remove('good','bad');
+        });
+        var b=document.getElementById('cwBanner'); b.className='banner'; b.textContent='';
+        refreshDoneClues();
+        selectCell(0,0,'across');
+      });
+      selectCell(0,0,'across',false);
+
+      /* ================= PUZZLE GESER ================= */
+      var slideState = [], slideMoves = 0, slideTimer = null, slideSecs = 0, slideStarted = false;
+      var slideBoard = document.getElementById('slideBoard');
+      function fmtTime(s){ return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+      function slideRender(){
+        slideBoard.innerHTML='';
+        slideState.forEach(function(v, i){
+          var b=document.createElement('button');
+          if (v===0){ b.className='tile blank'; b.disabled=true; b.setAttribute('aria-label','Kosong'); }
+          else { b.className='tile t'+v; b.textContent=v; b.setAttribute('aria-label','Ubin '+v); }
+          b.addEventListener('click', function(){ slideTap(i); });
+          slideBoard.appendChild(b);
+        });
+        document.getElementById('slideMoves').textContent = slideMoves;
+      }
+      function slideShuffle(){
+        slideState=[1,2,3,4,5,6,7,8,0];
+        // Random valid moves from solved state => always solvable.
+        for (var i=0;i<120;i++){
+          var blank=slideState.indexOf(0), br=Math.floor(blank/3), bc=blank%3, opts=[];
+          if (br>0) opts.push(blank-3); if (br<2) opts.push(blank+3);
+          if (bc>0) opts.push(blank-1); if (bc<2) opts.push(blank+1);
+          var pick=opts[Math.floor(Math.random()*opts.length)];
+          var tmp=slideState[blank]; slideState[blank]=slideState[pick]; slideState[pick]=tmp;
+        }
+        if (slideState.join() === '1,2,3,4,5,6,7,8,0') return slideShuffle();
+        slideMoves=0; slideSecs=0; slideStarted=false;
+        clearInterval(slideTimer);
+        document.getElementById('slideTime').textContent='0:00';
+        var b=document.getElementById('slideBanner'); b.className='banner'; b.textContent='';
+        slideRender();
+      }
+      function slideTap(i){
+        var blank=slideState.indexOf(0);
+        var br=Math.floor(blank/3), bc=blank%3, ir=Math.floor(i/3), ic=i%3;
+        if (Math.abs(br-ir)+Math.abs(bc-ic) !== 1) return;
+        if (!slideStarted){
+          slideStarted=true;
+          slideTimer=setInterval(function(){ slideSecs++; document.getElementById('slideTime').textContent=fmtTime(slideSecs); },1000);
+        }
+        var tmp=slideState[blank]; slideState[blank]=slideState[i]; slideState[i]=tmp;
+        slideMoves++; slideRender();
+        if (slideState.join() === '1,2,3,4,5,6,7,8,0'){
+          clearInterval(slideTimer);
+          var b=document.getElementById('slideBanner');
+          b.textContent='🎉 Berhasil! Puzzle selesai dalam '+slideMoves+' langkah dan '+fmtTime(slideSecs)+'.';
+          b.className='banner show';
+        }
+      }
+      document.getElementById('slideShuffle').addEventListener('click', slideShuffle);
+      slideShuffle();
+
+      /* ================= MERGE 2048 ================= */
+      var mBoard = [], mScore = 0, mBest = 0, mWon = false, mOver = false;
+      var mergeBoardEl = document.getElementById('mergeBoard');
+      var mergeCells = [];
+      for (var mi=0; mi<16; mi++){
+        var mc=document.createElement('div'); mc.className='mcell'; mergeBoardEl.appendChild(mc); mergeCells.push(mc);
+      }
+      mergeBoardEl.appendChild(document.getElementById('mergeOver'));
+      function mRender(){
+        for (var i=0;i<16;i++){
+          var v=mBoard[i];
+          mergeCells[i].textContent = v ? v : '';
+          mergeCells[i].className = 'mcell' + (v ? ' m'+Math.min(v,2048) : '');
+        }
+        document.getElementById('mergeScore').textContent = mScore;
+        document.getElementById('mergeBest').textContent = mBest;
+      }
+      function mSpawn(){
+        var empty=[]; mBoard.forEach(function(v,i){ if(!v) empty.push(i); });
+        if (!empty.length) return;
+        var idx=empty[Math.floor(Math.random()*empty.length)];
+        mBoard[idx] = Math.random() < 0.9 ? 2 : 4;
+      }
+      function mNew(){
+        mBoard = new Array(16).fill(0); mScore=0; mWon=false; mOver=false;
+        mSpawn(); mSpawn(); mRender();
+        document.getElementById('mergeOver').classList.remove('show');
+        var b=document.getElementById('mergeBanner'); b.className='banner'; b.textContent='';
+      }
+      function mSlideLine(line){
+        var arr = line.filter(function(v){ return v!==0; });
+        var gained = 0;
+        for (var i=0;i<arr.length-1;i++){
+          if (arr[i]===arr[i+1]){ arr[i]*=2; gained+=arr[i]; arr.splice(i+1,1); }
+        }
+        while (arr.length<4) arr.push(0);
+        return { line: arr, gained: gained };
+      }
+      function mMove(dir){
+        if (mOver) return;
+        var before = mBoard.join(','), gainedTotal = 0;
+        function getLine(k){
+          // k = line index; returns indices in movement order for dir
+          var idxs=[];
+          for (var j=0;j<4;j++){
+            if (dir==='left') idxs.push(k*4+j);
+            if (dir==='right') idxs.push(k*4+(3-j));
+            if (dir==='up') idxs.push(j*4+k);
+            if (dir==='down') idxs.push((3-j)*4+k);
+          }
+          return idxs;
+        }
+        for (var k=0;k<4;k++){
+          var idxs=getLine(k);
+          var res=mSlideLine(idxs.map(function(i){ return mBoard[i]; }));
+          gainedTotal += res.gained;
+          idxs.forEach(function(boardIdx, j){ mBoard[boardIdx]=res.line[j]; });
+        }
+        if (mBoard.join(',') === before) return;
+        mScore += gainedTotal; if (mScore > mBest) mBest = mScore;
+        mSpawn(); mRender();
+        if (!mWon && mBoard.indexOf(2048) !== -1){
+          mWon = true;
+          var b=document.getElementById('mergeBanner');
+          b.textContent='🏆 Kamu mencapai 2048! Skor: '+mScore+'. Lanjut terus kalau mau skor lebih tinggi.';
+          b.className='banner show';
+        }
+        // Game over check
+        var canMove = mBoard.indexOf(0) !== -1;
+        if (!canMove){
+          outer: for (var r3=0;r3<4;r3++) for (var c3=0;c3<4;c3++){
+            var v=mBoard[r3*4+c3];
+            if (c3<3 && mBoard[r3*4+c3+1]===v){ canMove=true; break outer; }
+            if (r3<3 && mBoard[(r3+1)*4+c3]===v){ canMove=true; break outer; }
+          }
+        }
+        if (!canMove){
+          mOver = true;
+          document.getElementById('mergeOverText').textContent = 'Tidak ada langkah tersisa. Skor akhir: ' + mScore;
+          document.getElementById('mergeOver').classList.add('show');
+        }
+      }
+      document.getElementById('mergeNew').addEventListener('click', mNew);
+      document.getElementById('mergeAgain').addEventListener('click', mNew);
+      document.addEventListener('keydown', function(e){
+        if (activeGame() !== 'merge') return;
+        if (e.target && (e.target.tagName==='INPUT' || e.target.tagName==='TEXTAREA')) return;
+        var map = { ArrowLeft:'left', ArrowRight:'right', ArrowUp:'up', ArrowDown:'down' };
+        if (map[e.key]){ e.preventDefault(); mMove(map[e.key]); }
+      });
+      var touchX=null, touchY=null;
+      mergeBoardEl.addEventListener('touchstart', function(e){
+        touchX=e.touches[0].clientX; touchY=e.touches[0].clientY;
+      }, { passive:true });
+      mergeBoardEl.addEventListener('touchend', function(e){
+        if (touchX===null) return;
+        var dx=e.changedTouches[0].clientX-touchX, dy=e.changedTouches[0].clientY-touchY;
+        touchX=null; touchY=null;
+        if (Math.max(Math.abs(dx),Math.abs(dy)) < 24) return;
+        mMove(Math.abs(dx) > Math.abs(dy) ? (dx>0 ? 'right' : 'left') : (dy>0 ? 'down' : 'up'));
+      }, { passive:true });
+      mNew();
+    </script>
+  </body>
+</html>
