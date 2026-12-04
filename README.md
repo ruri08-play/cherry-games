@@ -1,11 +1,11 @@
-# Cherry Games — Cherry mini app
+# Fruit Game — Cherry mini app
 
 Tiga game santai bertema buah dalam satu halaman (Teka-Teki Silang buah,
 Puzzle Geser 1–8, Merge Buah 2048), diintegrasikan sebagai Cherry mini
 app. Game ini **gratis, tanpa backend, tanpa transaksi, tanpa pembayaran,
 tanpa dompet** — tidak ada uang yang bergerak di sini.
 
-- App ID: `f092af52-7adf-4d93-8fc1-eefc9d45562e`
+- App ID: `1f73b4be-d34f-4ee4-830b-00e917798b64`
 - Project ID: `app_66c6828562e8`
 - Live: https://ruri08-play.github.io/cherry-games/
 - Domain proof: https://ruri08-play.github.io/.well-known/cherry-app.json
